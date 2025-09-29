@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Java Quiz — 50 Questions</title>
+  <style>
+    :root{--bg:#0f172a;--card:#0b1220;--accent:#06b6d4;--muted:#94a3b8;--glass: rgba(255,255,255,0.03)}
+    html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    body{background:linear-gradient(180deg,#071028 0%, #081426 100%);color:#e6eef6;display:flex;align-items:center;justify-content:center;padding:24px}
+    .container{width:100%;max-width:980px;background:var(--card);border-radius:12px;padding:20px;box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+    h1{font-size:20px;margin:0}
+    .meta{color:var(--muted);font-size:13px}
+    .card{background:var(--glass);padding:16px;border-radius:10px;margin-bottom:12px}
+    .question-area{min-height:140px}
+    .q-title{font-weight:600;margin-bottom:8px}
+    .options{display:flex;flex-direction:column;gap:8px}
+    .opt{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:10px;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:10px}
+    .opt input{transform:scale(1.1)}
+    .controls{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:12px}
+    button{background:var(--accent);border:0;padding:8px 12px;border-radius:8px;color:#012;cursor:pointer;font-weight:600}
+    .ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+    .small{font-size:13px;padding:6px 10px}
+    .progress{height:10px;background:rgba(255,255,255,0.03);border-radius:6px;overflow:hidden}
+    .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#7c3aed)}
+    .footer{display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:var(--muted);font-size:13px}
+    .summary{display:none}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;border-bottom:1px dashed rgba(255,255,255,0.03);text-align:left}
+    .answer-key{max-height:340px;overflow:auto;margin-top:10px}
+    @media (max-width:640px){.container{padding:12px}}
+  </style>
+</head>
+<body>
+  <div class="container" role="application">
+    <header>
+      <div>
+        <h1>Java Quiz — 50 Questions</h1>
+        <div class="meta">Sections: Basic (1–20 single), Intermediate (21–40 two correct), Advanced (41–50 multiple)</div>
+      </div>
+      <div style="text-align:right">
+        <div class="meta">Live — client-only • No server required</div>
+        <div style="height:6px"></div>
+        <div class="progress" title="progress"><i style="width:0%"></i></div>
+      </div>
+    </header>
+
+    <main>
+      <div class="card question-area" id="quizCard">
+        <div class="q-title" id="qTitle">Loading...</div>
+        <div class="q-meta meta" id="qMeta"> </div>
+        <div class="options" id="options"></div>
+
+        <div class="controls">
+          <div style="display:flex;gap:8px">
+            <button class="small" id="prevBtn" type="button">◀ Prev</button>
+            <button class="small" id="nextBtn" type="button">Next ▶</button>
+            <button class="small ghost" id="clearBtn" type="button">Clear</button>
+          </div>
+
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="small ghost" id="showKeyBtn" type="button">Show Answer Key</button>
+            <button class="small" id="submitBtn" type="button">Submit Quiz</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card summary" id="summaryCard">
+        <h3>Result Summary</h3>
+        <div id="resultText"></div>
+        <div style="margin-top:10px;display:flex;gap:8px">
+          <button id="downloadBtn">Download Results (CSV)</button>
+          <button class="ghost" id="restartBtn">Restart Quiz</button>
+        </div>
+        <div class="answer-key" id="answerKey"></div>
+      </div>
+
+      <div style="margin-top:12px;color:var(--muted);font-size:13px">
+        Tip: This app runs entirely in your browser. To make it available to participants, host this single HTML file on any static hosting (GitHub Pages, Netlify) or share it directly.
+      </div>
+    </main>
+  </div>
+
+  <script>
+  // ====== QUESTIONS DATA ======
+  // Each question: {id, text, options:[..], correct:[indexes], type: 'single'|'multiple'}
+  const QUESTIONS = [
+    // Basic 1-20 (single)
+    {id:1,text:'Which keyword is used to define a class in Java?',options:['class','Class','define','structure'],correct:[0],type:'single'},
+    {id:2,text:'Which method is the entry point of a Java program?',options:['start()','main()','run()','execute()'],correct:[1],type:'single'},
+    {id:3,text:'Which of these is not a Java primitive type?',options:['int','float','boolean','string'],correct:[3],type:'single'},
+    {id:4,text:"What is the output of: int x=5; System.out.println(x++);",options:['5','6','Error','Undefined'],correct:[0],type:'single'},
+    {id:5,text:'Which operator is used to concatenate strings in Java?',options:['+','&','concat','.'],correct:[0],type:'single'},
+    {id:6,text:'Which of these is not a primitive type?',options:['int','char','String','boolean'],correct:[2],type:'single'},
+    {id:7,text:'Which keyword is used to inherit a class in Java?',options:['inherits','implements','extends','override'],correct:[2],type:'single'},
+    {id:8,text:'Which symbol is used to terminate a Java statement?',options:['.',';',',',':'],correct:[1],type:'single'},
+    {id:9,text:'Which package is imported by default in every Java program?',options:['java.util','java.lang','java.io','java.net'],correct:[1],type:'single'},
+    {id:10,text:'What is the default value of an int in Java?',options:['0','null','undefined','1'],correct:[0],type:'single'},
+    {id:11,text:'Which keyword is used to create an object?',options:['alloc','create','new','make'],correct:[2],type:'single'},
+    {id:12,text:'Which loop checks condition after executing body?',options:['for','while','do-while','foreach'],correct:[2],type:'single'},
+    {id:13,text:'Which is the size of int in Java?',options:['2 bytes','4 bytes','8 bytes','Depends on system'],correct:[1],type:'single'},
+    {id:14,text:'Which is used for multiple branching?',options:['if-else','for','switch','while'],correct:[2],type:'single'},
+    {id:15,text:'Which exception is unchecked?',options:['IOException','NullPointerException','SQLException','FileNotFoundException'],correct:[1],type:'single'},
+    {id:16,text:'Which is the parent class of all classes in Java?',options:['Class','Object','System','Base'],correct:[1],type:'single'},
+    {id:17,text:'Which collection allows only unique elements?',options:['ArrayList','LinkedList','HashSet','Vector'],correct:[2],type:'single'},
+    {id:18,text:'Which keyword is used to define constants?',options:['final','const','static','define'],correct:[0],type:'single'},
+    {id:19,text:'Which statement is used to exit from a loop?',options:['stop','break','exit','return'],correct:[1],type:'single'},
+    {id:20,text:'Which of the following is not OOP concept?',options:['Encapsulation','Polymorphism','Abstraction','Compilation'],correct:[3],type:'single'},
+
+    // Intermediate 21-40 (two correct)
+    {id:21,text:'Which of these are valid access modifiers?',options:['public','protected','package','internal'],correct:[0,1],type:'multiple'},
+    {id:22,text:'Which of these are non-access modifiers?',options:['final','static','volatile','private'],correct:[0,1],type:'multiple'},
+    {id:23,text:'Which methods can be overloaded?',options:['static methods','constructors','final methods','private methods'],correct:[0,1],type:'multiple'},
+    {id:24,text:'Which statements are true about constructors?',options:['Have same name as class','Can be overloaded','Return type required','Called automatically'],correct:[0,1],type:'multiple'},
+    {id:25,text:'Which classes are part of java.util?',options:['ArrayList','HashMap','FileReader','Scanner'],correct:[0,1],type:'multiple'},
+    {id:26,text:'Which are wrapper classes?',options:['Integer','Double','int','char'],correct:[0,1],type:'multiple'},
+    {id:27,text:'Which can be used in a switch?',options:['int','String','float','enum'],correct:[0,3],type:'multiple'},
+    {id:28,text:'Which keywords are related to exception handling?',options:['try','catch','finally','exit'],correct:[0,1],type:'multiple'},
+    {id:29,text:'Which are Java features?',options:['Platform independent','Pointer support','Object Oriented','Multiple inheritance of classes'],correct:[0,2],type:'multiple'},
+    {id:30,text:'Which statements are correct about interfaces?',options:['All methods are abstract','Can have constants','Can extend classes','Supports multiple inheritance'],correct:[0,1],type:'multiple'},
+    {id:31,text:'Which classes belong to java.io?',options:['File','BufferedReader','ArrayList','PrintWriter'],correct:[0,1],type:'multiple'},
+    {id:32,text:'Which methods belong to Thread class?',options:['start()','stop()','sleep()','run()'],correct:[0,3],type:'multiple'},
+    {id:33,text:'Which are checked exceptions?',options:['IOException','SQLException','RuntimeException','FileNotFoundException'],correct:[0,1],type:'multiple'},
+    {id:34,text:'Which keywords are used for inheritance?',options:['extends','super','implements','package'],correct:[0,2],type:'multiple'},
+    {id:35,text:'Which are polymorphism types?',options:['Compile-time','Runtime','Dynamic binding','Constructor'],correct:[0,1],type:'multiple'},
+    {id:36,text:'Which are valid data types?',options:['short','long','real','decimal'],correct:[0,1],type:'multiple'},
+    {id:37,text:'Which are true about abstract class?',options:['Can have abstract methods','Can’t be instantiated','Must override toString()','Can have constructors'],correct:[0,1],type:'multiple'},
+    {id:38,text:'Which are primitive types?',options:['byte','boolean','String','char'],correct:[0,1],type:'multiple'},
+    {id:39,text:'Which can be synchronized?',options:['methods','blocks','variables','classes'],correct:[0,1],type:'multiple'},
+    {id:40,text:'Which collections are ordered?',options:['ArrayList','HashMap','TreeSet','LinkedList'],correct:[0,3],type:'multiple'},
+
+    // Advanced 41-50 (2+ correct)
+    {id:41,text:'Which are features of Java 8?',options:['Lambda expressions','Streams API','Modules','Default methods'],correct:[0,1,3],type:'multiple'},
+    {id:42,text:'Which are valid functional interfaces?',options:['Runnable','Callable','Serializable','Comparator'],correct:[0,1,3],type:'multiple'},
+    {id:43,text:'Which annotations are built-in?',options:['Override','Deprecated','SuppressWarnings','Autowire'],correct:[0,1,2],type:'multiple'},
+    {id:44,text:'Which are JVM components?',options:['ClassLoader','JIT Compiler','Garbage Collector','Interpreter'],correct:[0,1,2,3],type:'multiple'},
+    {id:45,text:'Which are true about Garbage Collection?',options:['Frees unused memory','Can be forced by user','Runs automatically','Deletes pointers'],correct:[0,2],type:'multiple'},
+    {id:46,text:'Which streams are available in System class?',options:['in','out','err','file'],correct:[0,1,2],type:'multiple'},
+    {id:47,text:'Which are concurrency utilities?',options:['ExecutorService','Future','ThreadPool','Collections'],correct:[0,1,2],type:'multiple'},
+    {id:48,text:'Which are immutable in Java?',options:['String','StringBuffer','StringBuilder','Wrapper classes'],correct:[0,3],type:'multiple'},
+    {id:49,text:'Which are valid Java memory areas?',options:['Heap','Stack','Register','Method Area'],correct:[0,1,3],type:'multiple'},
+    {id:50,text:'Which are true about modules (Java 9+)?',options:['Project Jigsaw','module-info.java','Encapsulation','Replaces JVM'],correct:[0,1,2],type:'multiple'},
+  ];
+
+  // ====== APP STATE ======
+  let state = {
+    index: 0,
+    answers: {}, // id -> [selected indexes]
+  };
+
+  // ====== DOM HELPERS ======
+  const qTitle = document.getElementById('qTitle');
+  const qMeta = document.getElementById('qMeta');
+  const optionsEl = document.getElementById('options');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const submitBtn = document.getElementById('submitBtn');
+  const showKeyBtn = document.getElementById('showKeyBtn');
+  const progressBar = document.querySelector('.progress > i');
+  const quizCard = document.getElementById('quizCard');
+  const summaryCard = document.getElementById('summaryCard');
+  const resultText = document.getElementById('resultText');
+  const answerKeyEl = document.getElementById('answerKey');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const restartBtn = document.getElementById('restartBtn');
+
+  function renderQuestion() {
+    const q = QUESTIONS[state.index];
+    qTitle.textContent = `${q.id}. ${q.text}`;
+    qMeta.textContent = `Section: ${sectionName(q.id)} • Question type: ${q.type === 'single' ? 'Single answer' : 'Multiple answers'}`;
+
+    // progress
+    const pct = Math.round(((state.index) / (QUESTIONS.length - 1)) * 100);
+    progressBar.style.width = pct + '%';
+
+    optionsEl.innerHTML = '';
+    q.options.forEach((opt, i) => {
+      const id = `q${q.id}_opt${i}`;
+      const wrapper = document.createElement('label');
+      wrapper.className = 'opt';
+      const input = document.createElement('input');
+      input.type = (q.type==='single')? 'radio':'checkbox';
+      input.name = 'opt';
+      input.id = id;
+      input.dataset.index = i;
+      input.checked = (state.answers[q.id] || []).includes(i);
+      input.addEventListener('change', onAnswerChange);
+      const span = document.createElement('span');
+      span.textContent = opt;
+      wrapper.appendChild(input);
+      wrapper.appendChild(span);
+      optionsEl.appendChild(wrapper);
+    });
+  }
+
+  function sectionName(id){
+    if(id<=20) return 'Basic';
+    if(id<=40) return 'Intermediate';
+    return 'Advanced';
+  }
+
+  function onAnswerChange(e){
+    const q = QUESTIONS[state.index];
+    const idx = Number(e.target.dataset.index);
+    if(q.type==='single'){
+      state.answers[q.id] = [idx];
+      // uncheck other radios visually handled by browser
+    } else {
+      const sel = state.answers[q.id] || [];
+      if(e.target.checked){
+        if(!sel.includes(idx)) sel.push(idx);
+      } else {
+        const pos = sel.indexOf(idx); if(pos>-1) sel.splice(pos,1);
+      }
+      state.answers[q.id] = sel;
+    }
+  }
+
+  prevBtn.addEventListener('click', ()=>{
+    if(state.index>0){ state.index--; renderQuestion(); }
+  });
+  nextBtn.addEventListener('click', ()=>{
+    if(state.index<QUESTIONS.length-1){ state.index++; renderQuestion(); }
+  });
+  clearBtn.addEventListener('click', ()=>{
+    const q = QUESTIONS[state.index];
+    delete state.answers[q.id];
+    renderQuestion();
+  });
+
+  showKeyBtn.addEventListener('click', ()=>{
+    answerKeyEl.innerHTML = renderAnswerKey();
+    answerKeyEl.parentElement.scrollIntoView({behavior:'smooth'});
+  });
+
+  submitBtn.addEventListener('click', ()=>{
+    if(!confirm('Submit quiz? Once submitted you will see results.')) return;
+    evaluateQuiz();
+  });
+
+  restartBtn.addEventListener('click', ()=>{
+    state = {index:0,answers:{}}; summaryCard.style.display='none'; quizCard.style.display='block'; renderQuestion(); progressBar.style.width='0%';
+  });
+
+  downloadBtn.addEventListener('click', ()=>{
+    const csv = generateResultsCSV();
+    const blob = new Blob([csv],{type:'text/csv'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href=url; a.download='java_quiz_results.csv'; a.click(); URL.revokeObjectURL(url);
+  });
+
+  function evaluateQuiz(){
+    // compute score
+    let total=QUESTIONS.length, correct=0, details=[];
+    QUESTIONS.forEach(q=>{
+      const given = (state.answers[q.id] || []).slice().sort();
+      const want = q.correct.slice().sort();
+      // compare arrays: exact match
+      const equal = (given.length===want.length) && given.every((v,i)=>v===want[i]);
+      if(equal) correct++;
+      details.push({id:q.id, given, want, correct:equal});
+    });
+
+    const pct = Math.round((correct/total)*100);
+    quizCard.style.display='none';
+    summaryCard.style.display='block';
+    resultText.innerHTML = `<strong>Score:</strong> ${correct}/${total} (${pct}%)`;
+    answerKeyEl.innerHTML = renderAnswerKey(details);
+  }
+
+  function renderAnswerKey(details=[]){
+    let html = '<table><thead><tr><th>Q</th><th>Correct Answer(s)</th><th>Your Answer</th><th>Result</th></tr></thead><tbody>';
+    QUESTIONS.forEach(q=>{
+      const want = q.correct.map(i=>q.options[i]).join(', ');
+      const givenArr = (state.answers[q.id]||[]).map(i=>q.options[i]).join(', ');
+      const det = details.find(d=>d.id===q.id);
+      const res = det ? (det.correct? 'Correct':'Wrong') : ( (state.answers[q.id] ? 'Answered':'Not answered') );
+      html += `<tr><td>${q.id}</td><td>${want}</td><td>${givenArr||'-'}</td><td>${res}</td></tr>`;
+    });
+    html += '</tbody></table>';
+    return html;
+  }
+
+  function generateResultsCSV(){
+    const rows = [];
+    rows.push(['Q.No','Question','Correct Answer(s)','Your Answer(s)','Correct?'].join(','));
+    QUESTIONS.forEach(q=>{
+      const want = q.correct.map(i=>`"${q.options[i]}"`).join(';');
+      const given = (state.answers[q.id]||[]).map(i=>`"${q.options[i]}"`).join(';');
+      const detEqual = ((state.answers[q.id]||[]).slice().sort().toString() === q.correct.slice().sort().toString());
+      rows.push([q.id,`"${q.text.replace(/"/g,'""') }"`,want,given,detEqual? 'Yes':'No'].join(','));
+    });
+    return rows.join('\n');
+  }
+
+  // initialize
+  renderQuestion();
+  </script>
+</body>
+</html>
